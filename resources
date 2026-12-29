@@ -1,0 +1,47 @@
+
+{
+  "id": "neon_circuit",
+  "name": "NEON CIRCUIT",
+  "description": "Cyan and pink futuristic neon city",
+  "palette": {
+    "primary": "#00E5FF",
+    "secondary": "#FF35C8",
+    "accent": "#FFFFFF",
+    "background": "#080D25",
+    "glow": "#00BFFF"
+  },
+  "decoration": {
+    "density": 0.75,
+    "glow": true,
+    "animated": true,
+    "collision": false
+  },
+  "elements": [
+    {
+      "type": "neon_line",
+      "color": "primary",
+      "weight": 2
+    },
+    {
+      "type": "neon_frame",
+      "color": "secondary",
+      "weight": 3
+    },
+    {
+      "type": "glow_orb",
+      "color": "accent",
+      "weight": 2
+    },
+    {
+      "type": "circuit_pattern",
+      "color": "glow",
+      "weight": 3
+    }
+  ],
+  "patterns": [
+    "neon_grid",
+    "circuit_paths",
+    "glowing_frames",
+    "floating_particles"
+  ]
+}
