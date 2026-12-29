@@ -1,0 +1,15 @@
+{
+  "geode": "v6.2.0",
+  "gd": {
+    "android": "2.2091"
+  },
+  "id": "gd-auto-decorator.six-themes",
+  "name": "GD Auto Decorator",
+  "version": "v0.1.1",
+  "developer": "GD Auto Decorator",
+  "description": "Six-theme decoration framework starter for Geometry Dash.",
+  "tags": [
+    "enhancement",
+    "editor"
+  ]
+}
