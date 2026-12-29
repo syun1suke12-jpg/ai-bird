@@ -1,0 +1,29 @@
+name: Build GD Auto Decorators
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "**"
+
+jobs:
+  build:
+    name: Build Android MOD
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download source
+        uses: actions/checkout@v7
+
+      - name: Build Android64
+        id: build
+        uses: geode-sdk/build-geode-mod@main
+        with:
+          target: Android64
+
+      - name: Upload MOD
+        uses: actions/upload-artifact@v7
+        with:
+          name: GD-Auto-Decorators-Android
+          path: ${{ steps.build.outputs.build-output }}
+
