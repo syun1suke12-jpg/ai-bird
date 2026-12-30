@@ -7,8 +7,10 @@ using namespace geode::prelude;
 
 class $modify(AutoDecoratorEditorUI, EditorUI) {
 
+struct Fields {
     int m_selectedTheme = 0;
     int m_intensity = 2;
+};
 
     const char* m_themeNames[6] = {
         "NEON CIRCUIT",
