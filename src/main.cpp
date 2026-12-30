@@ -1,28 +1,13 @@
 
-#include <Geode/Geode.hpp>
-#include <Geode/modify/EditorUI.hpp>
+cmake_minimum_required(VERSION 3.21)
 
-using namespace geode::prelude;
+project(GDAutoDecorator LANGUAGES CXX)
 
-class $modify(AutoDecoratorEditorUI, EditorUI) {
-    bool init(LevelEditorLayer* editorLayer) {
-        if (!EditorUI::init(editorLayer)) {
-            return false;
-        }
+add_library(${PROJECT_NAME} SHARED
+    src/main.cpp
+)
 
-        log::info("GD Auto Decorator loaded!");
+target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_23)
 
-        return true;
-    }
-};
-
-$execute {
-    log::info("GD Auto Decorator: Six Themes Ready!");
-
-    log::info("1. NEON CIRCUIT");
-    log::info("2. GALAXY");
-    log::info("3. CELESTIAL");
-    log::info("4. POLAR TIDE");
-    log::info("5. CRIMSON DREAD");
-    log::info("6. BLOODCRYPT");
-}
+# Geode SDK setup
+setup_geode_mod(${PROJECT_NAME})
