@@ -1,13 +1,13 @@
+#include <Geode/Geode.hpp>
 
-cmake_minimum_required(VERSION 3.21)
+using namespace geode::prelude;
 
-project(GDAutoDecorator LANGUAGES CXX)
-
-add_library(${PROJECT_NAME} SHARED
-    src/main.cpp
-)
-
-target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_23)
-
-// Geode SDK setup
-setup_geode_mod(${PROJECT_NAME})
+$execute {
+    log::info("GD Auto Decorator Loaded!");
+    log::info("NEON CIRCUIT");
+    log::info("GALAXY");
+    log::info("CELESTIAL");
+    log::info("POLAR TIDE");
+    log::info("CRIMSON DREAD");
+    log::info("BLOODCRYPT");
+}
