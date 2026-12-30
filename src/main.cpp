@@ -26,6 +26,7 @@ class $modify(AutoDecoratorEditorUI, EditorUI) {
         menu->addChild(button);
 
         auto winSize = CCDirector::sharedDirector()->getWinSize();
+
         menu->setPosition(
             CCPoint(105, winSize.height - 45)
         );
@@ -38,14 +39,14 @@ class $modify(AutoDecoratorEditorUI, EditorUI) {
     void onOpenDecorator(CCObject*) {
         FLAlertLayer::create(
             "GD Auto Decorator",
-            "Welcome!\n\n"
-            "NEON CIRCUIT\n"
-            "GALAXY\n"
-            "CELESTIAL\n"
-            "POLAR TIDE\n"
-            "CRIMSON DREAD\n"
-            "BLOODCRYPT\n\n"
-            "Theme selection is coming next!",
+            "Choose Decoration Theme\n\n"
+            "1. NEON CIRCUIT\n"
+            "2. GALAXY\n"
+            "3. CELESTIAL\n"
+            "4. POLAR TIDE\n"
+            "5. CRIMSON DREAD\n"
+            "6. BLOODCRYPT\n\n"
+            "Theme menu prototype",
             "OK"
         )->show();
     }
