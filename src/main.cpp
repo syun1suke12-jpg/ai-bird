@@ -9,5 +9,5 @@ add_library(${PROJECT_NAME} SHARED
 
 target_compile_features(${PROJECT_NAME} PUBLIC cxx_std_23)
 
-# Geode SDK setup
+// Geode SDK setup
 setup_geode_mod(${PROJECT_NAME})
