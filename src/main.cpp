@@ -3,417 +3,493 @@
 #include <Geode/modify/EditorUI.hpp>
 #include <algorithm>
 #include <string>
+#include <cmath>
 
 using namespace geode::prelude;
-
-// ==========================================
-// GD AUTO DECORATOR
-// ==========================================
 
 static int g_theme = 0;
 static int g_amount = 1;
 
 static const char* THEMES[] = {
-    "NEON CIRCUIT",
-    "GALAXY",
-    "CELESTIAL",
-    "POLAR TIDE",
-    "CRIMSON DREAD",
-    "BLOODCRYPT"
+    "NEON CIRCUIT", "GALAXY", "CELESTIAL",
+    "POLAR TIDE", "CRIMSON DREAD", "BLOODCRYPT"
 };
 
-static const char* AMOUNTS[] = {
-    "LOW",
-    "NORMAL",
-    "HIGH"
+static const char* AMOUNTS[] = {"LOW", "NORMAL", "HIGH"};
+
+static const cocos2d::ccColor3B BODY[] = {
+    {12, 22, 48}, {25, 12, 55}, {65, 75, 115},
+    {20, 55, 85}, {35, 8, 15}, {25, 8, 18}
 };
 
-// テーマ別カラー
-static const cocos2d::ccColor3B THEME_BODY[] = {
-    {12, 22, 48},
-    {25, 12, 55},
-    {65, 75, 115},
-    {20, 55, 85},
-    {35, 8, 15},
-    {25, 8, 18}
+static const cocos2d::ccColor3B PRIMARY[] = {
+    {30, 235, 255}, {150, 80, 255}, {255, 240, 190},
+    {100, 220, 255}, {255, 40, 55}, {190, 15, 35}
 };
 
-static const cocos2d::ccColor3B THEME_PRIMARY[] = {
-    {30, 235, 255},
-    {150, 80, 255},
-    {255, 240, 190},
-    {100, 220, 255},
-    {255, 40, 55},
-    {190, 15, 35}
+static const cocos2d::ccColor3B SECONDARY[] = {
+    {255, 45, 190}, {70, 160, 255}, {255, 190, 110},
+    {210, 245, 255}, {120, 5, 20}, {255, 65, 35}
 };
-
-static const cocos2d::ccColor3B THEME_SECONDARY[] = {
-    {255, 45, 190},
-    {70, 160, 255},
-    {255, 190, 110},
-    {210, 245, 255},
-    {120, 5, 20},
-    {255, 65, 35}
-};
-
-// ==========================================
-// POPUP
-// ==========================================
 
 class DecoratorPopup : public geode::Popup {
 protected:
-
     EditorUI* m_editor = nullptr;
     CCLabelBMFont* m_status = nullptr;
+    int m_added = 0;
 
     bool init(EditorUI* editor) {
-
         if (!Popup::init(360.f, 310.f))
             return false;
 
         m_editor = editor;
-
         setTitle("GD AUTO DECORATOR");
 
-        // Theme title
         auto themeTitle = CCLabelBMFont::create(
-            "SELECT THEME",
-            "goldFont.fnt"
+            "SELECT THEME", "goldFont.fnt"
         );
-
         themeTitle->setScale(0.5f);
         themeTitle->setPosition({180, 250});
         m_mainLayer->addChild(themeTitle);
 
-        // Theme menu
         auto themeMenu = CCMenu::create();
         themeMenu->setPosition({180, 185});
         m_mainLayer->addChild(themeMenu);
 
         for (int i = 0; i < 6; i++) {
-
             auto label = CCLabelBMFont::create(
-                THEMES[i],
-                "bigFont.fnt"
+                THEMES[i], "bigFont.fnt"
             );
-
             label->setScale(0.42f);
 
             auto item = CCMenuItemLabel::create(
-                label,
-                this,
+                label, this,
                 menu_selector(DecoratorPopup::onTheme)
             );
-
             item->setTag(i);
-
             item->setPosition({
                 (i % 2 == 0) ? -85.f : 85.f,
                 30.f - (i / 2) * 32.f
             });
-
             themeMenu->addChild(item);
         }
 
-        // Amount title
         auto amountTitle = CCLabelBMFont::create(
-            "DECORATION AMOUNT",
-            "goldFont.fnt"
+            "DECORATION AMOUNT", "goldFont.fnt"
         );
-
         amountTitle->setScale(0.45f);
         amountTitle->setPosition({180, 105});
         m_mainLayer->addChild(amountTitle);
 
-        // Amount menu
         auto amountMenu = CCMenu::create();
         amountMenu->setPosition({180, 75});
         m_mainLayer->addChild(amountMenu);
 
         for (int i = 0; i < 3; i++) {
-
             auto label = CCLabelBMFont::create(
-                AMOUNTS[i],
-                "bigFont.fnt"
+                AMOUNTS[i], "bigFont.fnt"
             );
-
             label->setScale(0.45f);
 
             auto item = CCMenuItemLabel::create(
-                label,
-                this,
+                label, this,
                 menu_selector(DecoratorPopup::onAmount)
             );
-
             item->setTag(i);
-
-            item->setPosition({
-                (i - 1) * 95.f,
-                0.f
-            });
-
+            item->setPosition({(i - 1) * 95.f, 0.f});
             amountMenu->addChild(item);
         }
 
-        // Decorate button
         auto decorateLabel = CCLabelBMFont::create(
-            "DECORATE!",
-            "bigFont.fnt"
+            "DECORATE!", "bigFont.fnt"
         );
-
         decorateLabel->setScale(0.7f);
 
         auto decorateButton = CCMenuItemLabel::create(
-            decorateLabel,
-            this,
+            decorateLabel, this,
             menu_selector(DecoratorPopup::onDecorate)
         );
-
         decorateButton->setPosition({180, 35});
 
         auto decorateMenu = CCMenu::create();
         decorateMenu->setPosition({0, 0});
         decorateMenu->addChild(decorateButton);
-
         m_mainLayer->addChild(decorateMenu, 10);
 
-        // Status
         m_status = CCLabelBMFont::create(
-            "READY",
-            "bigFont.fnt"
+            "READY", "bigFont.fnt"
         );
-
         m_status->setScale(0.38f);
         m_status->setPosition({180, 12});
-
         m_mainLayer->addChild(m_status);
 
         return true;
     }
 
-    // ======================================
-    // THEME SELECTION
-    // ======================================
-
     void onTheme(CCObject* sender) {
-
-        g_theme = sender->getTag();
-
+        g_theme = std::max(0, std::min(5, sender->getTag()));
         updateStatus();
     }
-
-    // ======================================
-    // AMOUNT SELECTION
-    // ======================================
 
     void onAmount(CCObject* sender) {
-
-        g_amount = sender->getTag();
-
+        g_amount = std::max(0, std::min(2, sender->getTag()));
         updateStatus();
     }
 
-    // ======================================
-    // STATUS
-    // ======================================
-
     void updateStatus() {
-
-        if (!m_status)
-            return;
+        if (!m_status) return;
 
         std::string s =
-            std::string(THEMES[g_theme]) +
-            " / " +
-            AMOUNTS[g_amount];
+            std::string(THEMES[g_theme]) + " / " + AMOUNTS[g_amount];
 
         m_status->setString(s.c_str());
     }
 
-    // ======================================
-    // CREATE DECORATION BLOCK
-    // ======================================
-
-    bool addDecorationBlock(
-        float x,
-        float y,
+    // Basic decoration object.
+    // All generated objects are set to NoTouch.
+    bool block(
+        float x, float y,
         cocos2d::ccColor3B color,
+        float scale = 1.f,
+        float rotation = 0.f,
         unsigned char opacity = 255
     ) {
+        if (!m_editor) return false;
 
-        if (!m_editor)
-            return false;
+        auto obj = m_editor->createObject(1, {x, y});
+        if (!obj) return false;
 
-        // Basic block object ID
-        auto obj = m_editor->createObject(
-            1,
-            {x, y}
-        );
-
-        if (!obj)
-            return false;
-
-        // Never collide with gameplay
         obj->m_isNoTouch = true;
-
         obj->setColor(color);
         obj->setOpacity(opacity);
-        obj->setScale(1.0f);
+        obj->setScale(scale);
+        obj->setRotation(rotation);
 
+        m_added++;
         return true;
     }
 
-    // ======================================
-    // NEON CIRCUIT BUILDING
-    // ======================================
-
-    int createNeonBuilding(float centerX) {
-
-        int added = 0;
-
-        int width = 7;
-        int height = 7;
-
-        if (g_amount == 0) {
-            width = 5;
-            height = 6;
+    void line(
+        float x, float y, int count,
+        float dx, float dy,
+        cocos2d::ccColor3B color,
+        float scale = 1.f
+    ) {
+        for (int i = 0; i < count; i++) {
+            block(x + dx * i, y + dy * i, color, scale);
         }
-        else if (g_amount == 2) {
-            width = 9;
-            height = 9;
-        }
-
-        float startX =
-            centerX - ((width - 1) * 30.f / 2.f);
-
-        float startY = 105.f;
-
-        auto body = THEME_BODY[g_theme];
-        auto primary = THEME_PRIMARY[g_theme];
-        auto secondary = THEME_SECONDARY[g_theme];
-
-        // Building facade
-        for (int row = 0; row < height; row++) {
-
-            for (int col = 0; col < width; col++) {
-
-                float x = startX + col * 30.f;
-                float y = startY + row * 30.f;
-
-                bool edge =
-                    row == 0 ||
-                    row == height - 1 ||
-                    col == 0 ||
-                    col == width - 1;
-
-                bool window =
-                    !edge &&
-                    (row % 2 == 1) &&
-                    (col % 2 == 1);
-
-                cocos2d::ccColor3B color = body;
-
-                if (edge) {
-
-                    color = primary;
-
-                }
-                else if (window) {
-
-                    if ((row + col) % 4 == 0)
-                        color = secondary;
-                    else
-                        color = primary;
-
-                }
-
-                if (addDecorationBlock(
-                    x,
-                    y,
-                    color,
-                    edge ? 255 : 210
-                )) {
-                    added++;
-                }
-            }
-        }
-
-        // Roof neon line
-        float roofY =
-            startY + height * 30.f;
-
-        for (int col = 0; col < width; col++) {
-
-            float x = startX + col * 30.f;
-
-            if (addDecorationBlock(
-                x,
-                roofY,
-                secondary,
-                255
-            )) {
-                added++;
-            }
-        }
-
-        // Central antenna
-        float antennaX = centerX;
-
-        for (int i = 1; i <= 3; i++) {
-
-            if (addDecorationBlock(
-                antennaX,
-                roofY + i * 30.f,
-                primary,
-                255
-            )) {
-                added++;
-            }
-        }
-
-        // Side neon towers
-        for (int side = 0; side < 2; side++) {
-
-            float sideX =
-                side == 0
-                ? startX - 30.f
-                : startX + width * 30.f;
-
-            for (int row = 0; row < height - 1; row += 2) {
-
-                float y = startY + row * 30.f;
-
-                if (addDecorationBlock(
-                    sideX,
-                    y,
-                    side == 0 ? primary : secondary,
-                    220
-                )) {
-                    added++;
-                }
-            }
-        }
-
-        return added;
     }
 
-    // ======================================
-    // DECORATE BUTTON
-    // ======================================
+    void diamond(
+        float x, float y,
+        cocos2d::ccColor3B color,
+        float size = 1.f
+    ) {
+        block(x, y, color, size, 45.f);
+        block(x - 18.f * size, y, color, size * 0.65f, 45.f);
+        block(x + 18.f * size, y, color, size * 0.65f, 45.f);
+        block(x, y + 18.f * size, color, size * 0.65f, 45.f);
+        block(x, y - 18.f * size, color, size * 0.65f, 45.f);
+    }
+
+    // ==========================================
+    // 1. NEON CIRCUIT
+    // Angular futuristic skyscraper
+    // ==========================================
+    void neon(float x) {
+        int h = g_amount == 0 ? 4 : (g_amount == 1 ? 6 : 8);
+        int w = g_amount == 0 ? 5 : (g_amount == 1 ? 7 : 9);
+
+        float left = x - (w - 1) * 15.f;
+
+        for (int r = 0; r < h; r++) {
+            for (int c = 0; c < w; c++) {
+                bool edge = r == 0 || r == h - 1 ||
+                            c == 0 || c == w - 1;
+                bool window = !edge && (r + c) % 2 == 0;
+
+                auto color = edge ? PRIMARY[0] :
+                    (window ? SECONDARY[0] : BODY[0]);
+
+                block(left + c * 30.f, 130.f + r * 30.f,
+                      color, 0.9f, 0.f, edge ? 255 : 210);
+            }
+        }
+
+        // Roof and antenna
+        line(left, 130.f + h * 30.f, w, 30.f, 0.f, SECONDARY[0]);
+        line(x, 130.f + h * 30.f + 30.f, 3, 0.f, 30.f, PRIMARY[0]);
+
+        // Side power pylons
+        for (int side = -1; side <= 1; side += 2) {
+            float sx = x + side * (w * 15.f + 30.f);
+            line(sx, 160.f, h, 0.f, 45.f, PRIMARY[0], 0.8f);
+            block(sx, 160.f + h * 45.f, SECONDARY[0], 1.3f);
+        }
+
+        // Floating circuit traces
+        line(x - 150.f, 150.f, 4, 30.f, 0.f, SECONDARY[0], 0.45f);
+        line(x + 90.f, 210.f, 4, 30.f, 0.f, PRIMARY[0], 0.45f);
+    }
+
+    // ==========================================
+    // 2. GALAXY
+    // Planet, orbital rings and stars
+    // ==========================================
+    void galaxy(float x) {
+        float cy = 250.f;
+        float radius = g_amount == 0 ? 65.f :
+                       (g_amount == 1 ? 90.f : 115.f);
+
+        // Planet core
+        for (int r = -2; r <= 2; r++) {
+            for (int c = -2; c <= 2; c++) {
+                if (c * c + r * r <= 5) {
+                    block(x + c * 25.f, cy + r * 25.f,
+                          BODY[1], 1.15f);
+                }
+            }
+        }
+
+        // Glowing orbital ring
+        for (int i = 0; i < 16; i++) {
+            float a = i * 6.2831853f / 16.f;
+            block(x + std::cos(a) * radius,
+                  cy + std::sin(a) * radius * 0.42f,
+                  i % 2 ? PRIMARY[1] : SECONDARY[1],
+                  0.85f, 0.f, 230);
+        }
+
+        // Stars and distant planets
+        diamond(x - 145.f, cy + 75.f, PRIMARY[1], 0.8f);
+        diamond(x + 150.f, cy - 55.f, SECONDARY[1], 0.7f);
+        diamond(x + 5.f, cy + 145.f, PRIMARY[1], 0.65f);
+
+        block(x - 155.f, cy + 10.f, SECONDARY[1], 1.8f);
+        block(x + 155.f, cy + 110.f, PRIMARY[1], 1.4f);
+
+        // Nebula fragments
+        for (int i = 0; i < 7; i++) {
+            block(x - 180.f + i * 55.f,
+                  155.f + (i % 3) * 23.f,
+                  BODY[1], 0.65f, i * 13.f, 170);
+        }
+    }
+
+    // ==========================================
+    // 3. CELESTIAL
+    // Heavenly temple and light pillars
+    // ==========================================
+    void celestial(float x) {
+        int width = g_amount == 0 ? 5 :
+                    (g_amount == 1 ? 7 : 9);
+
+        // Temple floor
+        line(x - width * 15.f, 135.f, width,
+             30.f, 0.f, SECONDARY[2], 1.1f);
+
+        // Tall columns
+        for (int side = -1; side <= 1; side += 2) {
+            float sx = x + side * width * 15.f;
+
+            line(sx, 165.f, 5, 0.f, 30.f, PRIMARY[2], 1.1f);
+            block(sx, 315.f, SECONDARY[2], 1.4f);
+            block(sx, 330.f, PRIMARY[2], 0.8f);
+        }
+
+        // Temple roof
+        line(x - width * 15.f, 330.f, width,
+             30.f, 0.f, PRIMARY[2], 1.1f);
+
+        // Stepped roof silhouette
+        for (int i = 0; i < 4; i++) {
+            line(x - 75.f + i * 15.f, 345.f + i * 15.f,
+                 11 - i * 2, 15.f, 0.f,
+                 SECONDARY[2], 0.85f);
+        }
+
+        // Central light
+        line(x, 375.f, 4, 0.f, 25.f, PRIMARY[2], 0.75f);
+        diamond(x, 425.f, SECONDARY[2], 1.1f);
+
+        // Floating cloud layers
+        line(x - 180.f, 115.f, 5, 30.f, 0.f,
+             PRIMARY[2], 0.55f);
+        line(x + 60.f, 100.f, 5, 30.f, 0.f,
+             SECONDARY[2], 0.55f);
+    }
+
+    // ==========================================
+    // 4. POLAR TIDE
+    // Ice palace and crystal formations
+    // ==========================================
+    void polar(float x) {
+        int h = g_amount == 0 ? 4 :
+                (g_amount == 1 ? 6 : 8);
+
+        // Central ice tower
+        for (int r = 0; r < h; r++) {
+            int width = h - r;
+            for (int c = -width; c <= width; c++) {
+                if (std::abs(c) <= width) {
+                    block(x + c * 18.f,
+                          140.f + r * 27.f,
+                          (r + c) % 2 == 0 ? PRIMARY[3] : BODY[3],
+                          0.9f, 0.f, 230);
+                }
+            }
+        }
+
+        // Crystal spikes
+        for (int side = -1; side <= 1; side += 2) {
+            float sx = x + side * 145.f;
+
+            for (int i = 0; i < 5; i++) {
+                block(sx + side * i * 12.f,
+                      145.f + i * 34.f,
+                      i % 2 ? SECONDARY[3] : PRIMARY[3],
+                      1.0f + i * 0.08f,
+                      side * -12.f);
+            }
+        }
+
+        // Ice shards
+        diamond(x - 180.f, 250.f, SECONDARY[3], 0.9f);
+        diamond(x + 185.f, 300.f, PRIMARY[3], 1.1f);
+
+        // Frozen ground decoration
+        line(x - 150.f, 125.f, 11, 30.f, 0.f,
+             SECONDARY[3], 0.55f);
+    }
+
+    // ==========================================
+    // 5. CRIMSON DREAD
+    // Gothic castle and blood-red windows
+    // ==========================================
+    void crimson(float x) {
+        int h = g_amount == 0 ? 4 :
+                (g_amount == 1 ? 6 : 8);
+
+        // Castle body
+        for (int r = 0; r < h; r++) {
+            for (int c = -3; c <= 3; c++) {
+                bool edge = c == -3 || c == 3 ||
+                            r == 0 || r == h - 1;
+
+                block(x + c * 25.f,
+                      140.f + r * 30.f,
+                      edge ? PRIMARY[4] : BODY[4],
+                      1.f, 0.f, 245);
+
+                if (!edge && c == 0 && r % 2 == 0) {
+                    block(x, 140.f + r * 30.f,
+                          SECONDARY[4], 0.65f);
+                }
+            }
+        }
+
+        // Gothic towers
+        for (int side = -1; side <= 1; side += 2) {
+            float sx = x + side * 110.f;
+
+            line(sx, 170.f, 5, 0.f, 30.f, BODY[4]);
+            for (int i = 0; i < 4; i++) {
+                block(sx + (i - 2) * 12.f,
+                      320.f + i * 15.f,
+                      PRIMARY[4], 0.9f, 0.f);
+            }
+
+            block(sx, 390.f, SECONDARY[4], 1.2f);
+        }
+
+        // Main pointed roof
+        line(x - 75.f, 350.f, 7, 25.f, 0.f, PRIMARY[4]);
+        for (int i = 0; i < 4; i++) {
+            block(x, 365.f + i * 25.f,
+                  SECONDARY[4], 0.9f);
+        }
+
+        // Red glowing windows
+        for (int side = -1; side <= 1; side += 2) {
+            for (int r = 0; r < 3; r++) {
+                block(x + side * 50.f,
+                      190.f + r * 45.f,
+                      SECONDARY[4], 0.65f);
+            }
+        }
+    }
+
+    // ==========================================
+    // 6. BLOODCRYPT
+    // Tombs, altar and bone-inspired decoration
+    // ==========================================
+    void bloodcrypt(float x) {
+        int count = g_amount == 0 ? 3 :
+                    (g_amount == 1 ? 5 : 7);
+
+        // Underground altar
+        for (int r = 0; r < 3; r++) {
+            line(x - 75.f + r * 15.f,
+                 155.f + r * 30.f,
+                 11 - r * 2, 30.f, 0.f,
+                 BODY[5], 1.1f);
+        }
+
+        // Altar blood crystal
+        diamond(x, 285.f, PRIMARY[5], 1.2f);
+        block(x, 330.f, SECONDARY[5], 1.3f);
+
+        // Tombstones
+        for (int i = 0; i < count; i++) {
+            float tx = x - (count - 1) * 45.f + i * 90.f;
+
+            line(tx, 130.f, 3, 0.f, 25.f, BODY[5], 1.0f);
+            block(tx, 205.f, SECONDARY[5], 0.9f);
+            block(tx - 15.f, 190.f, PRIMARY[5], 0.65f);
+            block(tx + 15.f, 190.f, PRIMARY[5], 0.65f);
+        }
+
+        // Bone-inspired crossed fragments
+        for (int i = 0; i < 3; i++) {
+            float bx = x - 90.f + i * 90.f;
+
+            block(bx, 115.f, SECONDARY[5], 0.8f, 45.f);
+            block(bx, 115.f, SECONDARY[5], 0.8f, -45.f);
+            block(bx - 25.f, 90.f, PRIMARY[5], 0.5f);
+            block(bx + 25.f, 90.f, PRIMARY[5], 0.5f);
+        }
+
+        // Crypt pillars
+        line(x - 180.f, 145.f, 5, 0.f, 35.f,
+             BODY[5], 1.2f);
+        line(x + 180.f, 145.f, 5, 0.f, 35.f,
+             BODY[5], 1.2f);
+    }
+
+    // ==========================================
+    // SELECTED THEME GENERATOR
+    // ==========================================
+    void generateAt(float x) {
+        switch (g_theme) {
+            case 0: neon(x); break;
+            case 1: galaxy(x); break;
+            case 2: celestial(x); break;
+            case 3: polar(x); break;
+            case 4: crimson(x); break;
+            case 5: bloodcrypt(x); break;
+            default: neon(x); break;
+        }
+    }
 
     void onDecorate(CCObject*) {
-
         if (!m_editor || !m_editor->m_editorLayer) {
-
             m_status->setString("EDITOR NOT FOUND");
             return;
         }
 
-        auto objects =
-            m_editor->m_editorLayer->m_objects;
+        auto objects = m_editor->m_editorLayer->m_objects;
 
         if (!objects || objects->count() == 0) {
-
             m_status->setString("NO OBJECTS FOUND");
             return;
         }
@@ -421,61 +497,60 @@ protected:
         float minX = 999999.f;
         float maxX = -999999.f;
 
-        // Find level boundaries
         for (unsigned int i = 0; i < objects->count(); i++) {
-
             auto obj = static_cast<GameObject*>(
                 objects->objectAtIndex(i)
             );
 
-            if (!obj)
-                continue;
+            if (!obj) continue;
 
-            float x = obj->getPositionX();
-
-            minX = std::min(minX, x);
-            maxX = std::max(maxX, x);
+            minX = std::min(minX, obj->getPositionX());
+            maxX = std::max(maxX, obj->getPositionX());
         }
 
         if (minX > maxX) {
-
             m_status->setString("LEVEL RANGE ERROR");
             return;
         }
 
-        // Place one building at level center
-        float centerX = (minX + maxX) / 2.f;
+        m_added = 0;
 
-        int added = 0;
+        // Decoration density
+        float spacing = g_amount == 0 ? 1400.f :
+                        (g_amount == 1 ? 900.f : 600.f);
 
-        if (g_theme == 0) {
+        // Place motifs across the level
+        float start = minX + 350.f;
+        float end = maxX - 250.f;
 
-            // NEON CIRCUIT
-            added = createNeonBuilding(centerX);
-
+        if (end < start) {
+            start = (minX + maxX) * 0.5f;
+            end = start;
         }
-        else {
 
-            // Other themes currently use their own
-            // palette with the same building structure.
-            added = createNeonBuilding(centerX);
+        int safety = 0;
 
+        for (float x = start; x <= end && safety < 100; x += spacing) {
+            generateAt(x);
+            safety++;
+        }
+
+        // Always make at least one motif
+        if (safety == 0) {
+            generateAt((minX + maxX) * 0.5f);
         }
 
         std::string result =
-            "ADDED: " + std::to_string(added);
+            "ADDED: " + std::to_string(m_added);
 
         m_status->setString(result.c_str());
     }
 
 public:
-
     static DecoratorPopup* create(EditorUI* editor) {
-
         auto ret = new DecoratorPopup();
 
         if (ret->init(editor)) {
-
             ret->autorelease();
             return ret;
         }
@@ -485,54 +560,34 @@ public:
     }
 };
 
-// ==========================================
-// EDITOR BUTTON
-// ==========================================
-
 class $modify(AutoDecoratorEditorUI, EditorUI) {
-
     bool init(LevelEditorLayer* layer) {
-
         if (!EditorUI::init(layer))
             return false;
 
         auto menu = CCMenu::create();
 
         auto label = CCLabelBMFont::create(
-            "AUTO DECORATOR",
-            "bigFont.fnt"
+            "AUTO DECORATOR", "bigFont.fnt"
         );
-
         label->setScale(0.45f);
 
         auto button = CCMenuItemLabel::create(
-            label,
-            this,
-            menu_selector(
-                AutoDecoratorEditorUI::onOpenDecorator
-            )
+            label, this,
+            menu_selector(AutoDecoratorEditorUI::onOpenDecorator)
         );
 
         menu->addChild(button);
 
-        auto size =
-            CCDirector::sharedDirector()->getWinSize();
-
-        menu->setPosition({
-            100.f,
-            size.height - 45.f
-        });
+        auto size = CCDirector::sharedDirector()->getWinSize();
+        menu->setPosition({100.f, size.height - 45.f});
 
         this->addChild(menu, 1000);
-
         return true;
     }
 
     void onOpenDecorator(CCObject*) {
-
         auto popup = DecoratorPopup::create(this);
-
-        if (popup)
-            popup->show();
+        if (popup) popup->show();
     }
 };
