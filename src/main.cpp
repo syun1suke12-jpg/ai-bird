@@ -4,7 +4,6 @@
 
 using namespace geode::prelude;
 
-// 選択中のテーマ
 static int g_selectedTheme = 0;
 
 static const char* THEME_NAMES[6] = {
@@ -16,16 +15,28 @@ static const char* THEME_NAMES[6] = {
     "BLOODCRYPT"
 };
 
-// テーマ選択ポップアップ
+// テーマごとの装飾オブジェクトID
+static const int THEME_OBJECTS[6][6] = {
+    {503, 1887, 503, 1887, 503, 1887},
+    {3804, 236, 3804, 236, 3804, 236},
+    {503, 236, 503, 236, 503, 236},
+    {3814, 3804, 3814, 3804, 3814, 3804},
+    {3834, 1887, 3834, 1887, 3834, 1887},
+    {3834, 236, 3834, 236, 3834, 236}
+};
+
 class DecoratorPopup : public geode::Popup {
 protected:
+    EditorUI* m_editor = nullptr;
     CCMenu* m_themeMenu = nullptr;
     CCLabelBMFont* m_statusLabel = nullptr;
 
-    bool init() {
+    bool init(EditorUI* editor) {
         if (!Popup::init(360.f, 260.f)) {
             return false;
         }
+
+        m_editor = editor;
 
         this->setTitle("GD AUTO DECORATOR");
 
@@ -33,6 +44,7 @@ protected:
             "SELECT YOUR DECORATION STYLE",
             "goldFont.fnt"
         );
+
         subtitle->setScale(0.42f);
         subtitle->setPosition({180.f, 205.f});
         m_mainLayer->addChild(subtitle);
@@ -43,12 +55,29 @@ protected:
 
         refreshThemes();
 
+        auto decorateLabel = CCLabelBMFont::create(
+            "DECORATE!",
+            "bigFont.fnt"
+        );
+
+        decorateLabel->setScale(0.65f);
+
+        auto decorateButton = CCMenuItemLabel::create(
+            decorateLabel,
+            this,
+            menu_selector(DecoratorPopup::onDecorate)
+        );
+
+        decorateButton->setPosition({180.f, 48.f});
+        m_mainLayer->addChild(decorateButton);
+
         m_statusLabel = CCLabelBMFont::create(
             "",
             "bigFont.fnt"
         );
-        m_statusLabel->setScale(0.45f);
-        m_statusLabel->setPosition({180.f, 25.f});
+
+        m_statusLabel->setScale(0.38f);
+        m_statusLabel->setPosition({180.f, 20.f});
         m_mainLayer->addChild(m_statusLabel);
 
         updateStatus();
@@ -102,11 +131,68 @@ protected:
         updateStatus();
     }
 
+    void onDecorate(CCObject*) {
+        if (!m_editor) {
+            return;
+        }
+
+        // クリック位置を基準に装飾を追加
+        CCPoint basePosition = {0.f, 0.f};
+        bool gotBasePosition = false;
+
+        const float offsets[6][2] = {
+            {-90.f, 45.f},
+            {-45.f, 90.f},
+            {0.f, 45.f},
+            {45.f, 90.f},
+            {90.f, 45.f},
+            {0.f, 120.f}
+        };
+
+        int created = 0;
+
+        for (int i = 0; i < 6; i++) {
+            int objectID = THEME_OBJECTS[g_selectedTheme][i];
+
+            // エディター標準のオブジェクト生成処理を利用
+            auto object = m_editor->onCreateObject(objectID);
+
+            if (!object) {
+                continue;
+            }
+
+            if (!gotBasePosition) {
+                basePosition = object->getPosition();
+                gotBasePosition = true;
+            }
+
+            object->setPosition({
+                basePosition.x + offsets[i][0],
+                basePosition.y + offsets[i][1]
+            });
+
+            // 接触判定を無効化
+            object->m_isNoTouch = true;
+
+            object->setOpacity(180);
+            object->setScale(0.65f);
+
+            created++;
+        }
+
+        if (m_statusLabel) {
+            std::string message =
+                "ADDED: " + std::to_string(created);
+
+            m_statusLabel->setString(message.c_str());
+        }
+    }
+
 public:
-    static DecoratorPopup* create() {
+    static DecoratorPopup* create(EditorUI* editor) {
         auto ret = new DecoratorPopup();
 
-        if (ret->init()) {
+        if (ret->init(editor)) {
             ret->autorelease();
             return ret;
         }
@@ -116,8 +202,11 @@ public:
     }
 };
 
-// エディターにメニューボタンを追加
 class $modify(AutoDecoratorEditorUI, EditorUI) {
+    struct Fields {
+        bool m_buttonAdded = false;
+    };
+
     bool init(LevelEditorLayer* editorLayer) {
         if (!EditorUI::init(editorLayer)) {
             return false;
@@ -153,7 +242,7 @@ class $modify(AutoDecoratorEditorUI, EditorUI) {
     }
 
     void onOpenDecorator(CCObject*) {
-        auto popup = DecoratorPopup::create();
+        auto popup = DecoratorPopup::create(this);
 
         if (popup) {
             popup->show();
